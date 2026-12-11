@@ -11,6 +11,10 @@ keywords = ["autumn", "surrealdb", "database", "graph", "plugin"]
 categories = ["web-programming", "database"]
 exclude = [".github/", "docs/", "CLAUDE.md", "clippy.toml", "proptest-regressions/"]
 
+[workspace]
+# The xtask crate is the task runner. It is not published.
+members = [".", "xtask"]
+
 [features]
 default = []
 # A fleet of embedded SurrealKV databases: one for each tenant or slot.

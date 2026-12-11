@@ -3,6 +3,8 @@ on:
   push:
   pull_request:
 
+# Each step runs one `cargo xtask` task. `cargo xtask list` shows the
+# commands, and `cargo xtask ci` runs the same gates locally.
 jobs:
   ci:
     runs-on: ubuntu-latest
@@ -13,10 +15,10 @@ jobs:
           toolchain: stable
           components: rustfmt, clippy
       - name: fmt
-        run: cargo fmt --all -- --check
+        run: cargo xtask fmt
       - name: clippy
-        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+        run: cargo xtask clippy
+      - name: The xtask crate and the CI guards
+        run: cargo xtask self-check
       - name: test
-        run: cargo test --locked --all-targets --all-features
-      - name: README and API doc examples
-        run: cargo test --locked --doc --all-features
+        run: cargo xtask test
