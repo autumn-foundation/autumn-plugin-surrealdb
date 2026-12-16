@@ -99,7 +99,7 @@ or the `sqlite` feature of `autumn-web`.
 
 ```toml
 [dependencies]
-autumn-plugin-surrealdb = { version = "0.4", features = ["fleet"] }
+autumn-plugin-surrealdb = { version = "0.5", features = ["fleet"] }
 ```
 
 ```rust,no_run
