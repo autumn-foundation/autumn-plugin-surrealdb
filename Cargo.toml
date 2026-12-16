@@ -1,6 +1,6 @@
 [package]
 name = "autumn-plugin-surrealdb"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.97"
 description = "Autumn plugin: a SurrealDB client for Autumn apps — documents, key-value and graph queries."
@@ -23,7 +23,7 @@ fleet = ["autumn-web/db", "surrealdb/kv-surrealkv"]
 
 [dependencies]
 # No default features: the host app selects the Autumn features.
-autumn-web = { version = ">=0.11, <0.12", default-features = false }
+autumn-web = { version = ">=0.12, <0.13", default-features = false }
 axum = { version = "0.8", default-features = false }
 http = "1"
 serde = { version = "1", features = ["derive"] }
@@ -37,7 +37,7 @@ toml = "1.1"
 tracing = "0.1"
 
 [dev-dependencies]
-autumn-web = { version = ">=0.11, <0.12", default-features = false, features = ["plugin-conformance", "sqlite"] }
+autumn-web = { version = ">=0.12, <0.13", default-features = false, features = ["plugin-conformance", "sqlite"] }
 proptest = "1"
 tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "test-util"] }
