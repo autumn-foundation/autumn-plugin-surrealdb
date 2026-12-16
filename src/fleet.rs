@@ -38,9 +38,8 @@ use autumn_web::app::AppBuilder;
 use autumn_web::config::{DatabaseFleetConfig, Env};
 use autumn_web::db::fleet::{DatabaseFleet, FleetError};
 use autumn_web::db::fleet_engine::{FleetEngine, ShipMode};
-use autumn_web::db::fleet_ownership::{FleetOwnership, OWNERSHIP_INDICATOR, OwnerId, SlotRange};
 use autumn_web::fleet::FleetLease;
-use autumn_web::fleet_layout::FleetDbKey;
+use autumn_web::fleet_layout::{FleetDbKey, FleetName};
 use autumn_web::lock::FencingToken;
 use autumn_web::plugin::Plugin;
 use autumn_web::reexports::tokio_util::sync::CancellationToken;
@@ -52,6 +51,10 @@ use crate::error::SurrealDbError;
 
 /// The plugin name of [`SurrealDbFleetPlugin`] in Autumn diagnostics.
 pub const FLEET_PLUGIN_NAME: &str = "autumn-plugin-surrealdb-fleet";
+
+/// The name of the fleet. A name keeps the fleet apart from the other fleets
+/// of the app, for example the fleet of `[database.fleet]`.
+pub const FLEET_NAME: &str = "surrealdb";
 
 /// The default section of [`SurrealDbFleetConfig`].
 pub const DEFAULT_FLEET_SECTION: &str = "surrealdb_fleet";
@@ -903,40 +906,18 @@ async fn start(
     config: &SurrealDbFleetConfig,
     engine: SurrealKvEngine,
 ) -> Result<FleetRuntime, String> {
-    let fleet = DatabaseFleet::with_engine(&config.fleet, engine).map_err(|e| e.to_string())?;
+    let name = FleetName::parse(FLEET_NAME).map_err(|e| e.to_string())?;
+    let fleet = DatabaseFleet::with_engine(&config.fleet, engine)
+        .and_then(|fleet| fleet.named(name))
+        .map_err(|e| e.to_string())?;
     let ownership = match &config.fleet.ownership {
         None => None,
         Some(settings) => {
-            let store = autumn_web::fleet::ownership_store(state)
-                .ok_or("fleet ownership needs a control database or a fleet_ownership_store")?;
-            store.ensure_schema().await.map_err(|e| e.to_string())?;
-            let ranges = settings
-                .ranges()?
-                .into_iter()
-                .map(|(start, end)| SlotRange::new(start, end))
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|e| e.to_string())?;
-            let owner = OwnerId::new(settings.owner.as_str()).map_err(|e| e.to_string())?;
-            let ownership = Arc::new(
-                FleetOwnership::new(
-                    store,
-                    owner,
-                    ranges,
-                    Duration::from_secs(settings.lease_secs),
-                )
-                .map_err(|e| e.to_string())?,
-            );
-            fleet
-                .start_ownership(Arc::clone(&ownership))
+            // The fleets of the app share one slot ownership. The first fleet
+            // builds it, and the others join it.
+            autumn_web::fleet::join_ownership(state, &fleet, settings)
                 .await
                 .map_err(|e| e.to_string())?;
-            if let Err(err) = state.health_indicator_registry().register(
-                OWNERSHIP_INDICATOR,
-                autumn_web::actuator::IndicatorGroup::HealthOnly,
-                ownership.indicator(),
-            ) {
-                tracing::warn!("{err}");
-            }
             let stop = CancellationToken::new();
             let handle = fleet.spawn_ownership(stop.clone());
             Some((stop, handle))
